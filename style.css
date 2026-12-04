@@ -2446,9 +2446,9 @@ input[type="color"]::-moz-color-swatch {
   box-shadow: 4px 4px 0 #536274;
 }
 #title.at-home .dock-logo {
-  position: absolute;
+  position: fixed;
   z-index: 4;
-  left: 50%;
+  left: 50vw;
   top: 8px;
   transform: translateX(-50%);
   width: max-content;
