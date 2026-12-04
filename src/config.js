@@ -23,8 +23,9 @@ function showError(e, where) {
 window.addEventListener('error', (e) => showError(e.error || e.message, e.filename ? `${e.filename.split('/').pop()}:${e.lineno}` : ''));
 window.addEventListener('unhandledrejection', (e) => showError(e.reason));
 
-// Internal resolution. Everything is drawn at this size, then scaled up in whole pixels.
-const VIEW_W = 640;
+// Responsive logical viewport. The 640x360 baseline is retained, but wide landscape screens
+// expose more of the court horizontally instead of cropping the top and bottom.
+let VIEW_W = 640;
 const VIEW_H = 360;
 
 // Court in world units (5 units = 1 ft).

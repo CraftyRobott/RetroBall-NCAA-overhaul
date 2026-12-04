@@ -2019,3 +2019,24 @@ input[type="color"]::-moz-color-swatch {
   font: 12px/1.4 monospace;
   white-space: pre-wrap;
 }
+
+
+/* Responsive viewport safe areas: keep navigation and menus clear of iPhone cutouts. */
+#menu {
+  top: max(env(safe-area-inset-top, 0px), calc(var(--px) * 3));
+  right: max(env(safe-area-inset-right, 0px), calc(var(--px) * 3));
+  bottom: max(env(safe-area-inset-bottom, 0px), calc(var(--px) * 3));
+}
+.home-dock {
+  left: max(env(safe-area-inset-left, 0px), calc(var(--u) * 6));
+  top: max(env(safe-area-inset-top, 0px), calc(var(--u) * 6));
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--u) * 82);
+}
+.home-road {
+  left: max(env(safe-area-inset-left, 0px), calc(var(--u) * 6));
+  right: max(env(safe-area-inset-right, 0px), calc(var(--u) * 6));
+  bottom: max(env(safe-area-inset-bottom, 0px), calc(var(--u) * 6));
+}
+#after-game {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}

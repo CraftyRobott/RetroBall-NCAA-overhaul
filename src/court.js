@@ -457,10 +457,12 @@ function drawCourtLighting(ctx, game) {
     c.lineTo(spot.x - 40, spot.y - 4);
     c.closePath();
   };
-  if (!spotLayer) {
+  if (!spotLayer || spotLayer.width !== VIEW_W || spotLayer.height !== VIEW_H) {
     spotLayer = document.createElement('canvas');
     spotLayer.width = VIEW_W;
     spotLayer.height = VIEW_H;
+    spot.x = VIEW_W / 2;
+    spot.y = VIEW_H / 2;
   }
   const s = spotLayer.getContext('2d');
   s.globalCompositeOperation = 'source-over';

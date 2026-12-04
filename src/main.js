@@ -636,21 +636,36 @@ function tick(now) {
   render(acc / STEP);
 }
 
-// Full-bleed scaling: cover the complete visible viewport while preserving the game's 16:9 proportions.
-// On phones this crops the excess edges instead of letterboxing; Safari's dynamic viewport is observed too.
+// Responsive full-viewport rendering.
+// On wide landscape screens (including modern iPhones), keep the game's 360-unit height and
+// expand its logical width. This reveals more court instead of cropping the top and bottom.
+// Narrower screens retain the 16:9 cover behavior until a portrait-specific court layout exists.
 function fitCanvas() {
   const viewport = window.visualViewport;
   const width = Math.max(1, viewport ? viewport.width : window.innerWidth);
   const height = Math.max(1, viewport ? viewport.height : window.innerHeight);
-  const scale = Math.max(width / VIEW_W, height / VIEW_H);
-  const gameWidth = VIEW_W * scale;
+  const wide = width / height >= 640 / VIEW_H;
+  const scale = wide ? height / VIEW_H : Math.max(width / 640, height / VIEW_H);
+  const nextWidth = wide ? Math.max(640, Math.round(width / scale)) : 640;
+  const gameWidth = nextWidth * scale;
   const gameHeight = VIEW_H * scale;
+
+  if (nextWidth !== VIEW_W || canvas.width !== nextWidth || canvas.height !== VIEW_H) {
+    VIEW_W = nextWidth;
+    canvas.width = VIEW_W;
+    canvas.height = VIEW_H;
+    shadowLayer.width = VIEW_W;
+    shadowLayer.height = VIEW_H;
+    // Resizing a canvas resets its context state.
+    ctx.imageSmoothingEnabled = false;
+    shadowCtx.imageSmoothingEnabled = false;
+  }
 
   stage.style.width = `${width}px`;
   stage.style.height = `${height}px`;
   canvas.style.width = `${gameWidth}px`;
   canvas.style.height = `${gameHeight}px`;
-  stage.style.setProperty('--px', `${(scale * VIEW_W) / 320}px`);
+  stage.style.setProperty('--px', `${scale * 2}px`);
 }
 
 window.addEventListener('resize', fitCanvas);
