@@ -104,6 +104,21 @@ input {
   outline-offset: 0;
 }
 
+/* On-screen touch controls */
+#touch-controls { position:absolute; inset:0; z-index:4; pointer-events:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+#touch-controls[hidden] { display:none; }
+.touch-stick { position:absolute; left:calc(var(--px) * 8); bottom:calc(var(--px) * 8); width:calc(var(--px) * 58); height:calc(var(--px) * 58); pointer-events:auto; touch-action:none; }
+.touch-stick-ring { position:absolute; inset:0; border:calc(var(--px) * 2) solid rgba(255,255,255,.62); border-radius:50%; background:rgba(26,28,44,.38); box-shadow:inset 0 0 0 calc(var(--px) * 1) rgba(0,0,0,.2); }
+.touch-stick-knob { position:absolute; left:50%; top:50%; width:42%; height:42%; margin:-21% 0 0 -21%; border:calc(var(--px) * 2) solid #f4f4f4; border-radius:50%; background:rgba(59,93,201,.88); box-shadow:0 calc(var(--px) * 2) calc(var(--px) * 4) rgba(0,0,0,.35); pointer-events:none; }
+.touch-stick.is-active .touch-stick-ring { background:rgba(26,28,44,.58); }
+.touch-actions { position:absolute; right:calc(var(--px) * 8); bottom:calc(var(--px) * 8); width:calc(var(--px) * 112); height:calc(var(--px) * 82); pointer-events:none; }
+.touch-action { position:absolute; display:flex; align-items:center; justify-content:center; padding:0; border:calc(var(--px) * 2) solid #f4f4f4; border-radius:50%; background:rgba(26,28,44,.82); color:#fff; font-family:'Silkscreen',monospace; font-size:calc(var(--px) * 7); line-height:1; text-shadow:1px 1px #1a1c2c; box-shadow:0 calc(var(--px) * 2) calc(var(--px) * 3) rgba(0,0,0,.35); pointer-events:auto; touch-action:none; -webkit-tap-highlight-color:transparent; }
+.touch-action.is-pressed { background:#3b5dc9; transform:scale(.94); }
+.touch-shoot { width:calc(var(--px) * 40); height:calc(var(--px) * 40); right:0; bottom:calc(var(--px) * 20); }
+.touch-pass { width:calc(var(--px) * 30); height:calc(var(--px) * 30); left:calc(var(--px) * 4); bottom:calc(var(--px) * 4); }
+.touch-action-btn { width:calc(var(--px) * 30); height:calc(var(--px) * 30); right:calc(var(--px) * 44); bottom:0; }
+@media (pointer:coarse) { #touch-controls { display:block; } }
+
 /* Pause button, top-right corner of the game */
 #pause-btn {
   position: absolute;
@@ -2059,6 +2074,18 @@ input[type="color"]::-moz-color-swatch {
   <div id="stage">
     <canvas id="game" width="640" height="360" tabindex="0"></canvas>
 
+    <!-- Mobile controls: the joystick and three action buttons share the same input layer as keyboard controls. -->
+    <div id="touch-controls" aria-label="Touch game controls" hidden>
+      <div class="touch-stick" role="group" aria-label="Movement joystick">
+        <div class="touch-stick-ring"></div><div class="touch-stick-knob"></div>
+      </div>
+      <div class="touch-actions" aria-label="Action buttons">
+        <button type="button" class="touch-action touch-pass" data-touch-action="pass" aria-label="Pass or switch">PASS</button>
+        <button type="button" class="touch-action touch-shoot" data-touch-action="shoot" aria-label="Shoot or block">SHOOT</button>
+        <button type="button" class="touch-action touch-action-btn" data-touch-action="action" aria-label="Dunk or steal">ACT</button>
+      </div>
+    </div>
+
     <button id="pause-btn" type="button" aria-label="Pause" aria-expanded="false" aria-controls="menu">
       <span></span><span></span>
     </button>
@@ -3295,6 +3322,55 @@ const Input = (() => {
   const ARROWS = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
 
   const down = new Set();
+
+  // Touch controls feed the same pad API as the keyboard.
+  const touch = { x: 0, y: 0, shoot: false, action: false, pass: false, enabled: false };
+  let touchUI = null;
+  function initTouchControls() {
+    const root = document.getElementById('touch-controls');
+    if (!root) return;
+    touchUI = { root, stick: root.querySelector('.touch-stick'), knob: root.querySelector('.touch-stick-knob'), activePointer: null };
+    root.querySelectorAll('[data-touch-action]').forEach((button) => {
+      const name = button.dataset.touchAction;
+      const release = (event) => {
+        if (event && button.hasPointerCapture?.(event.pointerId)) button.releasePointerCapture(event.pointerId);
+        touch[name] = false; button.classList.remove('is-pressed');
+      };
+      button.addEventListener('pointerdown', (event) => {
+        if (!touch.enabled || event.button > 0) return;
+        event.preventDefault(); button.setPointerCapture(event.pointerId); touch[name] = true; button.classList.add('is-pressed');
+      });
+      button.addEventListener('pointerup', release); button.addEventListener('pointercancel', release);
+      button.addEventListener('lostpointercapture', () => release());
+      button.addEventListener('contextmenu', (event) => event.preventDefault());
+    });
+    const { stick, knob } = touchUI;
+    const updateStick = (event) => {
+      const r = stick.getBoundingClientRect(), radius = r.width * 0.34;
+      let x = (event.clientX - (r.left + r.width / 2)) / radius, y = (event.clientY - (r.top + r.height / 2)) / radius;
+      const len = Math.hypot(x, y); if (len > 1) { x /= len; y /= len; }
+      if (Math.hypot(x, y) < 0.16) x = y = 0;
+      touch.x = x; touch.y = y; knob.style.transform = `translate(${x * radius * 0.72}px, ${y * radius * 0.72}px)`;
+    };
+    const releaseStick = (event) => {
+      if (touchUI.activePointer !== event.pointerId) return;
+      touchUI.activePointer = null; touch.x = touch.y = 0; knob.style.transform = 'translate(0, 0)'; stick.classList.remove('is-active');
+    };
+    stick.addEventListener('pointerdown', (event) => {
+      if (!touch.enabled || touchUI.activePointer !== null || event.button > 0) return;
+      event.preventDefault(); touchUI.activePointer = event.pointerId; stick.setPointerCapture(event.pointerId); stick.classList.add('is-active'); updateStick(event);
+    });
+    stick.addEventListener('pointermove', (event) => { if (touchUI.activePointer === event.pointerId) updateStick(event); });
+    stick.addEventListener('pointerup', releaseStick); stick.addEventListener('pointercancel', releaseStick); stick.addEventListener('lostpointercapture', releaseStick);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initTouchControls, { once: true }); else initTouchControls();
+  function setTouchEnabled(enabled) {
+    touch.enabled = !!enabled && !!(window.matchMedia?.('(pointer: coarse)').matches || navigator.maxTouchPoints > 0);
+    if (touchUI) {
+      touchUI.root.hidden = !touch.enabled;
+      if (!touch.enabled) { touch.x = touch.y = 0; touch.shoot = touch.action = touch.pass = false; touchUI.knob.style.transform = 'translate(0, 0)'; touchUI.root.querySelectorAll('.is-pressed').forEach((el) => el.classList.remove('is-pressed')); }
+    }
+  }
   const copyDefaults = () => Object.fromEntries(SETS.map((s) => [s, { ...DEFAULT_BINDS[s] }]));
   let binds = copyDefaults();
   let twoPlayer = false;
@@ -3407,15 +3483,15 @@ const Input = (() => {
     return {
       move() {
         return {
-          x: (held(set, 'right') ? 1 : 0) - (held(set, 'left') ? 1 : 0),
-          y: (held(set, 'down') ? 1 : 0) - (held(set, 'up') ? 1 : 0),
+          x: clamp((held(set, 'right') ? 1 : 0) - (held(set, 'left') ? 1 : 0) + (set === 'solo' ? touch.x : 0), -1, 1),
+          y: clamp((held(set, 'down') ? 1 : 0) - (held(set, 'up') ? 1 : 0) + (set === 'solo' ? touch.y : 0), -1, 1),
         };
       },
-      shoot: () => held(set, 'shoot'),
+      shoot: () => held(set, 'shoot') || (set === 'solo' && touch.shoot),
       // Dunk with the ball (and let go of the rim), steal on defense.
-      action: () => held(set, 'action'),
+      action: () => held(set, 'action') || (set === 'solo' && touch.action),
       // Pass with the ball, switch player on defense.
-      pass: () => held(set, 'pass'),
+      pass: () => held(set, 'pass') || (set === 'solo' && touch.pass),
       // A just-made double tap's direction ({ x, y }), once, or null. Stale ones (e.g. tapped while paused) are dropped.
       takeDash() {
         const tap = taps[set];
@@ -3443,6 +3519,7 @@ const Input = (() => {
     setTwoPlayer(on) {
       twoPlayer = on;
     },
+    setTouchEnabled,
     // Online play (see Net): player 2's pad is the guest's keys over the network, and the host plays player 1 on the
     // solo keys.
     pad: (set) => (remote && set === 'p2' ? remote : remote && set === 'p1' ? pads.solo : pads[set]),
@@ -13075,6 +13152,8 @@ function tick(now) {
   const elapsed = Math.min((now - last) / 1000, 0.25);
   last = now;
   Net.tick(elapsed);
+  // Show virtual controls only during live play on touch-first devices.
+  Input.setTouchEnabled(state.mode !== 'demo' && !Menu.isOpen() && !Locker.isOpen() && !(state.clock && state.clock.over) && !Net.isGuest());
   // An online guest doesn't run the game: it draws the host's latest snapshot (see Net).
   if (Net.isGuest()) {
     Net.applyLatest();

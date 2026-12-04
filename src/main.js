@@ -609,6 +609,8 @@ function tick(now) {
   const elapsed = Math.min((now - last) / 1000, 0.25);
   last = now;
   Net.tick(elapsed);
+  // Show virtual controls only during live play on touch-first devices.
+  Input.setTouchEnabled(state.mode !== 'demo' && !Menu.isOpen() && !Locker.isOpen() && !(state.clock && state.clock.over) && !Net.isGuest());
   // An online guest doesn't run the game: it draws the host's latest snapshot (see Net).
   if (Net.isGuest()) {
     Net.applyLatest();

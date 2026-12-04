@@ -4,6 +4,14 @@ A Retro Bowl-style 2.5D pixel-art basketball game. Plain HTML5 canvas and JavaSc
 
 ## Play
 
+## Touch controls
+
+On iPhone and iPad, the game shows a virtual joystick and three touch buttons during live play. The joystick moves
+your player; **SHOOT** shoots or contests a shot, **ACT** dunks or steals, and **PASS** passes, calls for the ball,
+or switches defenders. You can hold the joystick and an action button at the same time. Keyboard controls remain
+available and unchanged. The controls disappear in menus and after the final buzzer.
+
+
 Open `index.html` in a browser (double-clicking works), or serve the folder from any static host.
 
 **One file:** `RetroBall.html` is the whole game in a single self-contained HTML5 file (the stylesheet, the menus'

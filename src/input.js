@@ -15,6 +15,73 @@ const Input = (() => {
   const ARROWS = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
 
   const down = new Set();
+
+  // Touch controls feed the same pad API as the keyboard.
+  const touch = { x: 0, y: 0, shoot: false, action: false, pass: false, enabled: false };
+  let touchUI = null;
+  function initTouchControls() {
+    const root = document.getElementById('touch-controls');
+    if (!root) return;
+    touchUI = { root, stick: root.querySelector('.touch-stick'), knob: root.querySelector('.touch-stick-knob'), activePointer: null };
+    root.querySelectorAll('[data-touch-action]').forEach((button) => {
+      const name = button.dataset.touchAction;
+      const release = (event) => {
+        if (event && button.hasPointerCapture?.(event.pointerId)) button.releasePointerCapture(event.pointerId);
+        touch[name] = false;
+        button.classList.remove('is-pressed');
+      };
+      button.addEventListener('pointerdown', (event) => {
+        if (!touch.enabled || event.button > 0) return;
+        event.preventDefault();
+        button.setPointerCapture(event.pointerId);
+        touch[name] = true;
+        button.classList.add('is-pressed');
+      });
+      button.addEventListener('pointerup', release);
+      button.addEventListener('pointercancel', release);
+      button.addEventListener('lostpointercapture', () => release());
+      button.addEventListener('contextmenu', (event) => event.preventDefault());
+    });
+    const { stick, knob } = touchUI;
+    const updateStick = (event) => {
+      const r = stick.getBoundingClientRect(), radius = r.width * 0.34;
+      let x = (event.clientX - (r.left + r.width / 2)) / radius;
+      let y = (event.clientY - (r.top + r.height / 2)) / radius;
+      const len = Math.hypot(x, y);
+      if (len > 1) { x /= len; y /= len; }
+      if (Math.hypot(x, y) < 0.16) x = y = 0;
+      touch.x = x; touch.y = y;
+      knob.style.transform = `translate(${x * radius * 0.72}px, ${y * radius * 0.72}px)`;
+    };
+    const releaseStick = (event) => {
+      if (touchUI.activePointer !== event.pointerId) return;
+      touchUI.activePointer = null; touch.x = touch.y = 0;
+      knob.style.transform = 'translate(0, 0)';
+      stick.classList.remove('is-active');
+    };
+    stick.addEventListener('pointerdown', (event) => {
+      if (!touch.enabled || touchUI.activePointer !== null || event.button > 0) return;
+      event.preventDefault(); touchUI.activePointer = event.pointerId;
+      stick.setPointerCapture(event.pointerId); stick.classList.add('is-active'); updateStick(event);
+    });
+    stick.addEventListener('pointermove', (event) => { if (touchUI.activePointer === event.pointerId) updateStick(event); });
+    stick.addEventListener('pointerup', releaseStick);
+    stick.addEventListener('pointercancel', releaseStick);
+    stick.addEventListener('lostpointercapture', releaseStick);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initTouchControls, { once: true });
+  else initTouchControls();
+  function setTouchEnabled(enabled) {
+    touch.enabled = !!enabled && !!(window.matchMedia?.('(pointer: coarse)').matches || navigator.maxTouchPoints > 0);
+    if (touchUI) {
+      touchUI.root.hidden = !touch.enabled;
+      if (!touch.enabled) {
+        touch.x = touch.y = 0; touch.shoot = touch.action = touch.pass = false;
+        touchUI.knob.style.transform = 'translate(0, 0)';
+        touchUI.root.querySelectorAll('.is-pressed').forEach((el) => el.classList.remove('is-pressed'));
+      }
+    }
+  }
   const copyDefaults = () => Object.fromEntries(SETS.map((s) => [s, { ...DEFAULT_BINDS[s] }]));
   let binds = copyDefaults();
   let twoPlayer = false;
@@ -127,15 +194,15 @@ const Input = (() => {
     return {
       move() {
         return {
-          x: (held(set, 'right') ? 1 : 0) - (held(set, 'left') ? 1 : 0),
-          y: (held(set, 'down') ? 1 : 0) - (held(set, 'up') ? 1 : 0),
+          x: clamp((held(set, 'right') ? 1 : 0) - (held(set, 'left') ? 1 : 0) + (set === 'solo' ? touch.x : 0), -1, 1),
+          y: clamp((held(set, 'down') ? 1 : 0) - (held(set, 'up') ? 1 : 0) + (set === 'solo' ? touch.y : 0), -1, 1),
         };
       },
-      shoot: () => held(set, 'shoot'),
+      shoot: () => held(set, 'shoot') || (set === 'solo' && touch.shoot),
       // Dunk with the ball (and let go of the rim), steal on defense.
-      action: () => held(set, 'action'),
+      action: () => held(set, 'action') || (set === 'solo' && touch.action),
       // Pass with the ball, switch player on defense.
-      pass: () => held(set, 'pass'),
+      pass: () => held(set, 'pass') || (set === 'solo' && touch.pass),
       // A just-made double tap's direction ({ x, y }), once, or null. Stale ones (e.g. tapped while paused) are dropped.
       takeDash() {
         const tap = taps[set];
@@ -163,6 +230,7 @@ const Input = (() => {
     setTwoPlayer(on) {
       twoPlayer = on;
     },
+    setTouchEnabled,
     // Online play (see Net): player 2's pad is the guest's keys over the network, and the host plays player 1 on the
     // solo keys.
     pad: (set) => (remote && set === 'p2' ? remote : remote && set === 'p1' ? pads.solo : pads[set]),
