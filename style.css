@@ -2387,3 +2387,10 @@ input[type="color"]::-moz-color-swatch {
   #title.at-home.drawer-open > .title-panel { left: 226px; }
   #title:not(.at-home) > .title-panel { left: 210px; }
 }
+
+
+/* The main menu is its own screen: hide the match canvas and show a quiet arena-inspired backdrop. */
+#stage.menu-screen {
+  background: radial-gradient(ellipse at 78% 42%, #263b55 0%, #18283d 42%, #101827 100%);
+}
+#stage.menu-screen #game { visibility: hidden; }
