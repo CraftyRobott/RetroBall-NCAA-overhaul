@@ -1730,7 +1730,7 @@ input[type="color"]::-moz-color-swatch {
   left: calc(var(--u) * 168);
   top: calc(var(--u) * 6);
   bottom: calc(var(--u) * 82);
-  width: calc(var(--u) * 214);
+  width: min(calc(var(--u) * 420), calc(100vw - (var(--u) * 184) - env(safe-area-inset-right, 0px)));
   max-height: none;
   padding: calc(var(--u) * 6) calc(var(--u) * 7);
   border-color: #ffcd75;
