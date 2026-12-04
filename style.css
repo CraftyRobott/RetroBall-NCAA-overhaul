@@ -761,7 +761,7 @@ input[type="color"]::-moz-color-swatch {
 
 #title[hidden],
 #title [hidden] {
-  display: none;
+  display: none !important;
 }
 
 .title-logo {
