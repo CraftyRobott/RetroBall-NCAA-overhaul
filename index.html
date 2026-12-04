@@ -351,44 +351,23 @@
     </div>
 
     <!-- Main menu: the game always opens here, with the AI playing itself behind it. Each mode's screen is a view
-         (title.js shows one at a time); Customize and Settings open the pause menu's tabs. -->
+         (title.js shows one at a time). -->
     <div id="title" role="dialog" aria-label="Main menu" hidden>
       <!-- Home (the Season Road design): the modes in a dock on the left, the career season as a road along the
            bottom with a stop for every game, and the next game's challenges above this week's stop (title.js builds
            the road and the challenges; picking a challenge tips off). The demo game shows through on the right. -->
       <div class="title-view season-home" id="title-home">
-        <nav class="home-dock" aria-label="Modes">
+        <nav class="home-dock" aria-label="Main menu">
           <p class="dock-logo" aria-hidden="true">Retro<span>Ball</span></p>
           <button type="button" class="dock-row" data-go="career">
             <span class="ico" data-icon="trophy"></span>
             <span class="mode-name">Career</span>
             <span class="mode-desc" id="title-career-desc">Seasons, playoffs and upgrades</span>
           </button>
-          <button type="button" class="dock-row" data-go="locker">
-            <span class="ico" data-icon="locker"></span>
-            <span class="mode-name">Locker room</span>
-            <span class="mode-desc">Quests, trophy case</span>
-          </button>
           <button type="button" class="dock-row" data-go="casual">
             <span class="ico" data-icon="ball"></span>
             <span class="mode-name">Casual</span>
             <span class="mode-desc">Quick game and practice</span>
-          </button>
-          <button type="button" class="dock-row" data-go="versus">
-            <span class="ico" data-icon="duo"></span>
-            <span class="mode-name">2 Player</span>
-            <span class="mode-desc">Local or online</span>
-          </button>
-          <span class="dock-sep"></span>
-          <button type="button" class="dock-row" data-go="customize">
-            <span class="ico" data-icon="jersey"></span>
-            <span class="mode-name">Customize</span>
-            <span class="mode-desc">Your team's look and names</span>
-          </button>
-          <button type="button" class="dock-row" data-go="settings">
-            <span class="ico" data-icon="gear"></span>
-            <span class="mode-name">Settings</span>
-            <span class="mode-desc">Controls and display</span>
           </button>
           <button type="button" class="dock-quick" id="fullscreen"><span class="ico" data-icon="full"></span>Fullscreen</button>
         </nav>
