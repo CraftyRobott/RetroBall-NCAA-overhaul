@@ -1,4 +1,5 @@
 const stage = document.getElementById('stage');
+stage.classList.add('menu-screen');
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
@@ -15,10 +16,10 @@ const newStats = () => ({ pts: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, ftm: 0, fta: 0
 
 const state = {
   time: 0,
-  // 'demo' (the AI playing itself behind the main menu, see title.js), '3v3', 'career' (a career game, see
+  // 'menu' (the standalone main menu), '3v3', 'career' (a career game, see
   // career.js), 'duo' (2 Player, see duo.js), 'free' (free shot) or 'world' (Around the World): the last two just
   // the user
-  mode: 'demo',
+  mode: 'menu',
   look: loadLook(),  // the user's custom look; team colors come from it
   team: loadTeam(),  // the user's team: [{ name, upgrades }] by role
   rules: loadPrefs(RULES_STORAGE_KEY, DEFAULT_RULES), // { freeThrows }
@@ -26,7 +27,7 @@ const state = {
   roster: [],        // all six players, in either mode
   players: [],       // the ones on the court: everyone in 3v3, just the user's player in free shot
   // The people playing: { pad (key set, see Input), team, start (their player at a reset), player (the one they
-  // control now), prevKeys, ctl }. One in every mode but 2 Player (two) and the demo (none).
+  // control now), prevKeys, ctl }. One in every mode but 2 Player (two).
   humans: [],
   get user() {       // the (first) person's player
     return this.humans.length ? this.humans[0].player : null;
@@ -62,7 +63,7 @@ function newGame(mode, runBack = false) {
   endsSwapped = false;
   const duo = mode === 'duo';
   Input.setTwoPlayer(duo && !Net.online()); // online, the host plays on the solo keys
-  Sfx.setQuiet(mode === 'demo' ? SOUND.demoVolume : 1);
+  Sfx.setQuiet(1);
   // The daily game rolls every random number from the day's seed, and plays by its own fixed rules.
   const daily = mode === 'daily';
   if (daily) Daily.seed();
@@ -93,7 +94,7 @@ function newGame(mode, runBack = false) {
   const solo = !isFullGame(state); // free shot and the practice drills: just the user's player
   state.players = solo ? [star] : duo ? Duo.players(state.roster) : state.roster;
   state.ref = solo ? null : Ref.make();
-  const people = duo ? Duo.humans(state.roster) : mode === 'demo' ? [] : [{ pad: 'solo', team: 0, start: star }];
+  const people = duo ? Duo.humans(state.roster) : [{ pad: 'solo', team: 0, start: star }];
   state.humans = people.map((h) => ({ ...h, player: h.start, prevKeys: {}, ctl: null }));
   state.draft = null;
   state.score = [0, 0];
@@ -116,17 +117,17 @@ function newGame(mode, runBack = false) {
   setCourt(Courts.forMode(mode));
   if (duo) Duo.start(state, runBack);
   // The countdown (2 Player's starts when both players are done with the upgrade draft, see Duo).
-  state.countdown = mode !== 'demo' && mode !== 'free' && !state.draft ? COUNTDOWN.seconds : 0;
+  state.countdown = mode !== 'free' && !state.draft ? COUNTDOWN.seconds : 0;
   state.goT = 0;
   if (state.countdown) Sfx.play('count'); // the 3
   dressUp();
 }
 
-// Cosmetics for this game (none in the demo behind the main menu): your team's gear, the ball, the rim and net on
+// Cosmetics for this game: your team's gear, the ball, the rim and net on
 // your home basket (the one you defend at tip-off) and your banner in the rafters above it.
 let dunkTrail = null;
 function dressUp() {
-  const on = state.mode !== 'demo';
+  const on = true;
   // A Showtime kit too close to the away team's colors sends them out in the kit's opposite.
   const kit = on ? Cosmetics.pick('kit') : null;
   if (kit && kit.jersey && colorsClash(awayJersey(state.look.jersey), kit.jersey)) {
@@ -184,13 +185,8 @@ function update(dt) {
   const frozen = !!(camera.pan || state.fade) || Clock.stopped(state) || whistle;
   // After the final buzzer, a fresh press of the shoot key starts a new game (in career, the after-game buttons come
   // up instead: Main menu, Next game, Upgrades; the shoot key presses the picked one). In 2 Player, player 1's shoot
-  // key runs it back and player 2's starts a new draft (see Duo.updateAfter). The demo just starts another.
-  if (state.clock && state.clock.over && state.mode === 'demo') {
-    if (state.clock.overT > TITLE.demoRestart) {
-      newGame('demo');
-      return;
-    }
-  } else if (state.clock && state.clock.over && state.clock.overT > 1) {
+  // key runs it back and player 2's starts a new draft (see Duo.updateAfter).
+  if (state.clock && state.clock.over && state.clock.overT > 1) {
     if (state.mode === 'duo') {
       const before = state.clock;
       Duo.updateAfter(state, newGame);
@@ -589,8 +585,7 @@ function render(alpha) {
 }
 
 // Fixed-timestep loop: physics always ticks at 60Hz, rendering interpolates between ticks.
-// While paused (the menu is open, or the game lost focus and shows "click to play") the simulation stops advancing;
-// the demo behind the main menu always plays.
+// The standalone main menu does not initialize or advance a match; gameplay starts only after a mode is selected.
 let last = performance.now();
 let acc = 0;
 // The next frame is asked for first, so one that goes wrong (shown on screen, see showError in config.js) can't
@@ -609,15 +604,20 @@ function tick(now) {
   const elapsed = Math.min((now - last) / 1000, 0.25);
   last = now;
   Net.tick(elapsed);
+  // Keep the menu completely separate from the match simulation and its canvas.
+  if (state.mode === 'menu') {
+    Input.setTouchEnabled(false);
+    return;
+  }
   // Show virtual controls only during live play on touch-first devices.
-  Input.setTouchEnabled(state.mode !== 'demo' && !Menu.isOpen() && !Locker.isOpen() && !(state.clock && state.clock.over) && !Net.isGuest());
+  Input.setTouchEnabled(!Menu.isOpen() && !Locker.isOpen() && !(state.clock && state.clock.over) && !Net.isGuest());
   // An online guest doesn't run the game: it draws the host's latest snapshot (see Net).
   if (Net.isGuest()) {
     Net.applyLatest();
     render(1);
     return;
   }
-  // The locker room (main menu) is drawn instead of the demo game while it's open.
+  // The locker room is drawn instead of the match while it's open.
   if (Locker.isOpen()) {
     Locker.update(elapsed);
     Trophies.update(elapsed);
@@ -626,7 +626,7 @@ function tick(now) {
     if (toast) drawTrophyToast(ctx, toast);
     return;
   }
-  if (state.mode === 'demo' || Net.online() || (!Menu.isOpen() && document.hasFocus())) {
+  if (Net.online() || (!Menu.isOpen() && document.hasFocus())) {
     acc += elapsed;
     while (acc >= STEP) {
       update(STEP);
@@ -676,14 +676,29 @@ canvas.addEventListener('pointerdown', () => {
   canvas.focus();
 });
 
-// Back to the main menu (on one of its views, see Title.show), with the demo playing behind it.
+// Return to the standalone main menu. No demo match is created or kept running behind it.
 function toTitle(view = 'home') {
-  newGame('demo');
+  AfterGame.hide();
+  state.mode = 'menu';
+  state.clock = null;
+  state.players = [];
+  state.roster = [];
+  state.humans = [];
+  state.ref = null;
+  state.draft = null;
+  state.countdown = 0;
+  state.fade = null;
+  state.popups = [];
+  state.debris = [];
+  state.ball.holder = null;
+  Sfx.setQuiet(1);
+  stage.classList.add('menu-screen');
   Title.show(view);
 }
 
-// A mode picked on the main menu: its game starts, with the keyboard on the game.
+// A mode picked on the main menu: load a fresh match and switch to the game screen.
 function startMode(mode) {
+  stage.classList.remove('menu-screen');
   newGame(mode);
   canvas.focus();
 }
@@ -755,7 +770,6 @@ function testPoints(team) {
   state.stats[team].pts += 3;
 }
 
-newGame(state.mode);
 Menu.init({
   look: state.look,
   setLook(look) {
@@ -771,7 +785,7 @@ Menu.init({
   ui: state.ui,
   mode: () => state.mode,
   over: () => !!(state.clock && state.clock.over),
-  inTitle: () => state.mode === 'demo',
+  inTitle: () => state.mode === 'menu',
   restart: () => startMode(state.mode),
   // Leaving a career game before the final buzzer forfeits it (Career.forfeit: a loss, no tokens); leaving the
   // daily game early puts the day down as missed (Daily.forfeit).
@@ -783,7 +797,7 @@ Menu.init({
   },
   // Opened from the main menu (Customize, Settings): closing it goes back there.
   closed: () => {
-    if (state.mode === 'demo') Title.show();
+    if (state.mode === 'menu') Title.show();
   },
   testing,
 });
@@ -822,8 +836,7 @@ AfterGame.init({
     startMode('career');
   },
 });
-// The game first, so a problem drawing the menu can never leave the court blank. (The page may not have the
-// keyboard yet, e.g. in an iframe, so nothing takes focus until it's clicked.)
+// The menu is the initial screen; no match is created until the player chooses one.
 fitCanvas();
 requestAnimationFrame(frame);
 Title.show('home', { focus: false });
