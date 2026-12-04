@@ -61,6 +61,19 @@
   <div id="stage">
     <canvas id="game" width="640" height="360" tabindex="0"></canvas>
 
+    <!-- Mobile controls: the joystick and three action buttons share the same input layer as keyboard controls. -->
+    <div id="touch-controls" aria-label="Touch game controls" hidden>
+      <div class="touch-stick" role="group" aria-label="Movement joystick">
+        <div class="touch-stick-ring"></div>
+        <div class="touch-stick-knob"></div>
+      </div>
+      <div class="touch-actions" aria-label="Action buttons">
+        <button type="button" class="touch-action touch-pass" data-touch-action="pass" aria-label="Pass or switch">PASS</button>
+        <button type="button" class="touch-action touch-shoot" data-touch-action="shoot" aria-label="Shoot or block">SHOOT</button>
+        <button type="button" class="touch-action touch-action-btn" data-touch-action="action" aria-label="Dunk or steal">ACT</button>
+      </div>
+    </div>
+
     <button id="pause-btn" type="button" aria-label="Pause" aria-expanded="false" aria-controls="menu">
       <span></span><span></span>
     </button>
