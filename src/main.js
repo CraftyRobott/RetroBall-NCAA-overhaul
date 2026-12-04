@@ -636,19 +636,26 @@ function tick(now) {
   render(acc / STEP);
 }
 
-// Scale to the largest whole multiple of device pixels that fits, so every game pixel is the same size.
-// --px (1/320 of the game's width in CSS pixels) lets the HTML menu scale with the game.
+// Full-bleed scaling: cover the complete visible viewport while preserving the game's 16:9 proportions.
+// On phones this crops the excess edges instead of letterboxing; Safari's dynamic viewport is observed too.
 function fitCanvas() {
-  const dpr = window.devicePixelRatio || 1;
-  const fit = Math.min((window.innerWidth * dpr) / VIEW_W, (window.innerHeight * dpr) / VIEW_H);
-  const scale = fit >= 1 ? Math.floor(fit) : fit;
-  const px = scale / dpr;
-  stage.style.width = `${VIEW_W * px}px`;
-  stage.style.height = `${VIEW_H * px}px`;
-  stage.style.setProperty('--px', `${(px * VIEW_W) / 320}px`);
+  const viewport = window.visualViewport;
+  const width = Math.max(1, viewport ? viewport.width : window.innerWidth);
+  const height = Math.max(1, viewport ? viewport.height : window.innerHeight);
+  const scale = Math.max(width / VIEW_W, height / VIEW_H);
+  const gameWidth = VIEW_W * scale;
+  const gameHeight = VIEW_H * scale;
+
+  stage.style.width = `${width}px`;
+  stage.style.height = `${height}px`;
+  canvas.style.width = `${gameWidth}px`;
+  canvas.style.height = `${gameHeight}px`;
+  stage.style.setProperty('--px', `${(scale * VIEW_W) / 320}px`);
 }
 
 window.addEventListener('resize', fitCanvas);
+window.addEventListener('orientationchange', fitCanvas);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', fitCanvas);
 canvas.addEventListener('pointerdown', () => {
   window.focus();
   canvas.focus();

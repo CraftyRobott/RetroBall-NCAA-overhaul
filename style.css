@@ -1,27 +1,39 @@
 html,
 body {
-  margin: 0;
+  position: fixed;
+  inset: 0;
+  width: 100%;
   height: 100%;
+  margin: 0;
   overflow: hidden;
+  overscroll-behavior: none;
   background: #1a1c2c;
 }
 
 body {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  touch-action: none;
 }
 
-/* --px is two game pixels in CSS pixels (1/320 of the width); main.js sets it whenever the game is resized. --u is one
-   game pixel: the main menu's home screen and the pause menu are laid out in it. */
+/* The stage is the entire visible device viewport. The game canvas is centered and scaled to cover it. */
 #stage {
   --px: 3px;
   --u: calc(var(--px) / 2);
-  position: relative;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: #1a1c2c;
 }
 
 canvas {
+  position: absolute;
+  left: 50%;
+  top: 50%;
   display: block;
+  max-width: none;
+  transform: translate(-50%, -50%);
   image-rendering: pixelated;
   touch-action: none;
   outline: none;
@@ -47,11 +59,11 @@ input {
 /* On-screen controls for phones and tablets. Pointer events allow the stick and buttons to be held together. */
 #touch-controls { position:absolute; inset:0; z-index:4; pointer-events:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
 #touch-controls[hidden] { display:none; }
-.touch-stick { position:absolute; left:calc(var(--px) * 8); bottom:calc(var(--px) * 8); width:calc(var(--px) * 58); height:calc(var(--px) * 58); pointer-events:auto; touch-action:none; }
+.touch-stick { position:absolute; left:calc(env(safe-area-inset-left, 0px) + var(--px) * 8); bottom:calc(env(safe-area-inset-bottom, 0px) + var(--px) * 8); width:calc(var(--px) * 58); height:calc(var(--px) * 58); pointer-events:auto; touch-action:none; }
 .touch-stick-ring { position:absolute; inset:0; border:calc(var(--px) * 2) solid rgba(255,255,255,.62); border-radius:50%; background:rgba(26,28,44,.38); box-shadow:inset 0 0 0 calc(var(--px) * 1) rgba(0,0,0,.2); }
 .touch-stick-knob { position:absolute; left:50%; top:50%; width:42%; height:42%; margin:-21% 0 0 -21%; border:calc(var(--px) * 2) solid #f4f4f4; border-radius:50%; background:rgba(59,93,201,.88); box-shadow:0 calc(var(--px) * 2) calc(var(--px) * 4) rgba(0,0,0,.35); pointer-events:none; }
 .touch-stick.is-active .touch-stick-ring { background:rgba(26,28,44,.58); }
-.touch-actions { position:absolute; right:calc(var(--px) * 8); bottom:calc(var(--px) * 8); width:calc(var(--px) * 112); height:calc(var(--px) * 82); pointer-events:none; }
+.touch-actions { position:absolute; right:calc(env(safe-area-inset-right, 0px) + var(--px) * 8); bottom:calc(env(safe-area-inset-bottom, 0px) + var(--px) * 8); width:calc(var(--px) * 112); height:calc(var(--px) * 82); pointer-events:none; }
 .touch-action { position:absolute; display:flex; align-items:center; justify-content:center; padding:0; border:calc(var(--px) * 2) solid #f4f4f4; border-radius:50%; background:rgba(26,28,44,.82); color:#fff; font-family:'Silkscreen',monospace; font-size:calc(var(--px) * 7); line-height:1; text-shadow:1px 1px #1a1c2c; box-shadow:0 calc(var(--px) * 2) calc(var(--px) * 3) rgba(0,0,0,.35); pointer-events:auto; touch-action:none; -webkit-tap-highlight-color:transparent; }
 .touch-action.is-pressed { background:#3b5dc9; transform:scale(.94); }
 .touch-shoot { width:calc(var(--px) * 40); height:calc(var(--px) * 40); right:0; bottom:calc(var(--px) * 20); }
@@ -62,8 +74,8 @@ input {
 /* Pause button, top-right corner of the game */
 #pause-btn {
   position: absolute;
-  top: calc(var(--px) * 3);
-  right: calc(var(--px) * 3);
+  top: calc(env(safe-area-inset-top, 0px) + var(--px) * 3);
+  right: calc(env(safe-area-inset-right, 0px) + var(--px) * 3);
   width: calc(var(--px) * 11);
   height: calc(var(--px) * 11);
   display: flex;
