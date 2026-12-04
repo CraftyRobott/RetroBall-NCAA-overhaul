@@ -1,6 +1,5 @@
-// Main menu: the game always opens here, with the AI playing itself behind it (main.js runs a 'demo' game while
-// it's up). One view shows at a time: home (the modes in a dock: Career, Locker room, Casual, 2 Player, plus Customize
-// and Settings, which open the pause menu's tabs; and the career season as a road with this week's challenges),
+// Main menu: a standalone screen. No match is created until the player chooses one. One view shows at a time:
+// home (Career and Casual in a dock, plus the career season as a road with this week's challenges),
 // Career (buying upgrades under each player's face, the season, the standings), and the drawers that slide out
 // beside the dock: Casual (a 3v3 game and its options, the daily game, practice) and 2 Player (Local: the formats;
 // Online). Esc goes back (closes a drawer); the arrow keys (or WASD) move between buttons, Enter or Space presses one.
